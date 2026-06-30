@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nonprofit Operations — Live Dashboards Demo</title>
+  <meta name="description"
+    content="A scroll-driven showcase of operational tools built for a youth-serving nonprofit: care coordination & case management, a grant tracker, and a development strategy dashboard.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Figtree:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <style>
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    @keyframes bob {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(4px);
+      }
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Click-to-activate layer over each embed (it's a cross-origin iframe, so
+       the page can't read gestures while the sheet itself is interactive). */
+    .embed-capture {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 16px;
+      transition: background .15s ease;
+    }
+
+    .embed-capture::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: transparent;
+      transition: background .15s ease;
+    }
+
+    .embed-capture:hover::before {
+      background: rgba(247, 233, 227, .18);
+    }
+
+    .embed-hint {
+      position: relative;
+      font-family: 'Figtree', sans-serif;
+      font-weight: 600;
+      font-size: 12.5px;
+      color: #fff;
+      background: #79301f;
+      border: 1px solid #79301f;
+      border-radius: 22px;
+      padding: 7px 14px;
+      box-shadow: 0 6px 18px -10px rgba(70, 45, 25, .5);
+      opacity: .9;
+      transition: opacity .15s ease, transform .15s ease;
+    }
+
+    .embed-capture:hover .embed-hint {
+      opacity: 1;
+      transform: translateY(-1px);
+    }
+
+    .embed-exit {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Figtree', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      color: #fff;
+      background: #79301f;
+      border: 0;
+      border-radius: 22px;
+      padding: 8px 15px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px -10px rgba(70, 45, 25, .6);
+    }
+
+    /* ---- Closing call-to-action buttons (outro section) ---- */
+    .cta-primary,
+    .cta-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Figtree', sans-serif;
+      font-weight: 600;
+      font-size: clamp(14px, 0.4vw + 12.5px, 15.5px);
+      border-radius: 26px;
+      padding: 13px 26px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+
+    .cta-primary {
+      color: #fff;
+      background: #79301f;
+      border: 1px solid #79301f;
+      box-shadow: 0 10px 26px -12px rgba(70, 45, 25, .6);
+    }
+
+    .cta-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 32px -14px rgba(70, 45, 25, .7);
+    }
+
+    .cta-secondary {
+      color: var(--c-terra);
+      background: transparent;
+      border: 1px solid #e0c2b5;
+    }
+
+    .cta-secondary:hover {
+      transform: translateY(-2px);
+      background: var(--c-blush);
+    }
+
+    .cta-primary:focus-visible,
+    .cta-secondary:focus-visible {
+      outline: 2px solid var(--c-wine);
+      outline-offset: 3px;
+    }
+
+    /* ---- Fluid type scale ----
+       One clamp()-based system for every screen size. The middle term of each
+       clamp grows the size smoothly with the viewport between a min and a max,
+       so nothing is recomputed in JS and there is no jump at the breakpoint.
+       Wide layout is the default; the 1024px query (matching the JS stack
+       boundary) retunes the two largest, layout-sensitive sizes. */
+    :root {
+      --c-ivory: #fbf9f3;
+      /* page background */
+      --c-sage: #52451b;
+      /* big titles */
+      --c-terra: #79301f;
+      /* labels, links, buttons */
+      --c-wine: #490013;
+      /* deep emphasis */
+      --c-blush: #f6d8cc;
+      /* soft fills, pills */
+      --c-blue: #acb3c6;
+      /* muted blue — sparing */
+      --c-ink: #2e2a22;
+      /* body text */
+      --c-muted: #6b5d4f;
+      /* secondary text */
+    }
+
+    .eyebrow {
+      font-family: 'Figtree', sans-serif;
+      font-weight: 600;
+      font-size: clamp(11px, 0.55vw + 9px, 13px);
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--c-terra);
+    }
+
+    .headline {
+      font-family: 'Newsreader', serif;
+      font-weight: 500;
+      font-size: clamp(33px, 4.4vw, 64px);
+      line-height: 1.02;
+      letter-spacing: -.015em;
+      color: var(--c-sage);
+      margin: clamp(8px, 1.4vh, 14px) 0 0;
+      text-wrap: balance;
+    }
+
+    .blurb-label {
+      font-family: 'Figtree', sans-serif;
+      font-weight: 700;
+      font-size: clamp(11px, 0.4vw + 9.5px, 12.5px);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--c-terra);
+      margin-bottom: 12px;
+    }
+
+    .blurb-p {
+      font-family: 'Newsreader', serif;
+      margin: 0;
+      font-size: clamp(18px, 0.6vw + 15px, 22px);
+      line-height: 1.55;
+      color: var(--c-ink);
+      text-wrap: pretty;
+    }
+
+    .blurb-connects {
+      font-family: 'Figtree', sans-serif;
+      font-size: clamp(13px, 0.3vw + 11.6px, 14.5px);
+      line-height: 1.5;
+      color: var(--c-muted);
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px dashed #acb3c6;
+    }
+
+    @media (max-width: 1023px) {
+
+      /* On small screens the scroll-driven "grow / fade" animation is replaced
+         by a normal, fully scrollable stacked layout, so the Purpose + flow copy
+         is always readable and never trapped off-screen. These !important rules
+         neutralize the inline styles the animation sets; the script also skips
+         the per-frame animation for these sections (see update()). */
+      .headline {
+        font-size: clamp(24px, 5.6vw, 38px);
+      }
+
+      .blurb-p {
+        font-size: clamp(15px, 3.2vw, 18px);
+      }
+
+      #scroller [data-tool] {
+        height: auto !important;
+      }
+
+      #scroller [data-tool]>div {
+        position: static !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+
+      #scroller [data-head] {
+        position: static !important;
+        padding: 4vh 6vw 0 !important;
+        max-width: 100% !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+
+      #scroller [data-stage] {
+        position: static !important;
+        inset: auto !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        padding: 2vh 6vw 6vh !important;
+        gap: 4px;
+      }
+
+      #scroller [data-blurb] {
+        order: -1 !important;
+        max-width: 100% !important;
+        max-height: none !important;
+        margin: 0 0 20px !important;
+        padding: 0 !important;
+        opacity: 1 !important;
+        overflow: visible !important;
+        pointer-events: auto !important;
+      }
+
+      #scroller [data-blurb]>div {
+        width: 100% !important;
+      }
+
+      #scroller [data-bar] {
+        display: none !important;
+      }
+
+      #scroller [data-card] {
+        order: 0 !important;
+        width: 100% !important;
+        height: 72vh !important;
+        min-height: 400px;
+        max-height: 620px;
+        transform: none !important;
+        border-radius: 12px !important;
+      }
+
+      #scroller [data-next] {
+        display: none !important;
+      }
+    }
+
+    /* ---- Information-flow stepper ----
+       A compact vertical stepper that sits under the Purpose paragraph in the
+       side panel. Dot + connector line on the left, bold step title, and a
+       short description. Sizes use the same clamp() scale as the rest. */
+    .flow-label {
+      font-family: 'Figtree', sans-serif;
+      font-weight: 700;
+      font-size: clamp(11px, 0.4vw + 9.5px, 12.5px);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--c-terra);
+      margin: 20px 0 13px;
+    }
+
+    .flow {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .flow-step {
+      position: relative;
+      padding: 0 0 13px 20px;
+    }
+
+    .flow-step:last-child {
+      padding-bottom: 0;
+    }
+
+    .flow-step::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 4px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--c-terra);
+    }
+
+    .flow-step::after {
+      content: '';
+      position: absolute;
+      left: 4px;
+      top: 14px;
+      bottom: -1px;
+      width: 1.5px;
+      background: #dcc0b3;
+    }
+
+    .flow-step:last-child::after {
+      display: none;
+    }
+
+    .flow-step b {
+      display: block;
+      font-family: 'Figtree', sans-serif;
+      font-weight: 600;
+      font-size: clamp(12.5px, 0.3vw + 11.5px, 13.5px);
+      color: var(--c-ink);
+    }
+
+    .flow-step span {
+      display: block;
+      font-family: 'Figtree', sans-serif;
+      font-size: clamp(12px, 0.25vw + 11.2px, 13px);
+      line-height: 1.45;
+      color: var(--c-muted);
+      margin-top: 2px;
+    }
+
+    .flow-note {
+      margin: 13px 0 0;
+      font-family: 'Figtree', sans-serif;
+      font-size: 12.5px;
+      line-height: 1.45;
+      font-style: italic;
+      color: var(--c-muted);
+    }
+
+    /* On desktop the side panel can be taller than the viewport (long Purpose +
+       5-step flow). Cap it to the visible area and let it scroll internally so
+       every step is reachable, instead of being clipped off the bottom by the
+       fixed-height scroll scene. A thin scrollbar + soft bottom fade hint that
+       there is more to read. */
+    @media (min-width: 1024px) {
+      [data-blurb]>div {
+        max-height: 78vh;
+        overflow: hidden;
+      }
+
+      /* while there is still text below the fold, fade the bottom edge as a
+         "keep scrolling to read" hint; removed once the panel is fully read */
+      [data-blurb]>div.has-more {
+        -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent);
+        mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <h1 class="visually-hidden">Nonprofit operations: live, interactive dashboards demo</h1>
+
+  <div id="scroller"
+    style="height:100vh;overflow-y:auto;overflow-x:hidden;position:relative;background:#fbf9f3;font-family:'Figtree',system-ui,sans-serif;-webkit-font-smoothing:antialiased">
+
+    <!-- ============ INTRO — ABOUT THIS DEMO ============ -->
+    <section data-intro
+      style="position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:8vh 6vw;background:#fbf9f3">
+      <div style="max-width:760px">
+        <div class="eyebrow">About this demo</div>
+        <h2 class="headline" style="margin-bottom:clamp(18px,2.4vh,28px)">Nonprofit operations, built in-house</h2>
+        <p class="blurb-p">This showcase contains work originally built for an active nonprofit organization. To protect
+          privacy and organizational confidentiality, all client information, funder names, internal links, spreadsheet
+          IDs, and other sensitive data have been removed or replaced with fictional examples. The embedded dashboards
+          below are representative mockups that demonstrate how each system functions.</p>
+        <button data-intro-next type="button"
+          style="margin-top:clamp(22px,3vh,34px);font-family:'Figtree';font-weight:500;font-style:italic;font-size:13.5px;color:#6b5d4f;background:transparent;border:0;padding:4px 0;cursor:pointer;display:flex;align-items:center;gap:7px">
+          <span>Scroll to explore</span>
+          <span style="animation:bob 1.6s ease-in-out infinite">↓</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============ SECTION 1 — CARE COORDINATION ============ -->
+    <section data-tool="care" style="position:relative;height:230vh;background:#fbf9f3">
+      <div style="position:sticky;top:0;height:100vh;overflow:hidden">
+        <div data-head
+          style="position:absolute;top:0;left:0;right:0;padding:5vh 6vw 0;max-width:78vw;z-index:3;will-change:opacity,transform">
+          <div class="eyebrow">01 — Care Coordination</div>
+          <h2 class="headline">Care Coordination &amp; Case Management</h2>
+        </div>
+        <div data-stage style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+          <div data-card
+            style="position:relative;width:60vw;height:54vh;background:#fff;border:1px solid #e3c7bb;border-radius:14px;box-shadow:0 18px 50px -22px rgba(70,45,25,.4);overflow:hidden;display:flex;flex-direction:column;will-change:width,height">
+            <div data-bar
+              style="flex:none;height:0;overflow:hidden;display:flex;align-items:center;padding:0 14px;will-change:height">
+              <span data-chip
+                style="opacity:0;font-family:'Figtree';font-weight:600;font-size:12px;color:#fff;background:#79301f;padding:5px 11px;border-radius:20px;pointer-events:none;white-space:nowrap">Care
+                Coordination</span></div>
+            <div data-framewrap style="position:relative;flex:1 1 auto;min-height:0;overflow:hidden">
+              <iframe data-frame
+                src="https://docs.google.com/spreadsheets/d/e/2PACX-1vQK0WJJcJ5OSlwZWI3OuW1m5O3p0ZiuiX9CgY5c0LjM1iJ4n9E1uxOQ8VIHwBPgBbX-YfmvprYXqXMy/pubhtml?widget=true&headers=false"
+                title="Care Coordination &amp; Case Notes" loading="lazy"
+                style="width:100%;height:100%;border:0;display:block;transform:scale(1);transform-origin:0 0;pointer-events:none"></iframe>
+              <div data-pinch class="embed-capture"><span class="embed-hint" data-hint>Pinch to zoom · click to
+                  interact</span></div>
+              <div data-zoom
+                style="position:absolute;top:12px;right:12px;z-index:5;display:flex;align-items:center;gap:1px;background:#79301f;border:1px solid #79301f;border-radius:22px;padding:3px;box-shadow:0 4px 12px -6px rgba(70,45,25,.5);font-family:'Figtree',sans-serif">
+                <button data-zoom-out type="button" aria-label="Zoom out"
+                  style="width:27px;height:27px;border:0;background:transparent;border-radius:50%;cursor:pointer;font-size:19px;line-height:1;color:#fff">−</button>
+                <span data-zoom-label
+                  style="min-width:42px;text-align:center;font-size:11px;font-weight:600;color:rgba(255,255,255,.85)">100%</span>
+                <button data-zoom-in type="button" aria-label="Zoom in"
+                  style="width:27px;height:27px;border:0;background:transparent;border-radius:50%;cursor:pointer;font-size:17px;line-height:1;color:#fff">+</button>
+              </div>
+            </div>
+            <div data-barbottom
+              style="flex:none;height:0;overflow:hidden;display:flex;align-items:center;padding:0 14px;transition:height .18s ease;will-change:height">
+              <button data-exit class="embed-exit" type="button">✕ Exit</button></div>
+          </div>
+          <aside data-blurb
+            style="flex:none;overflow:hidden;margin-left:48px;will-change:opacity,max-width,margin-left">
+            <div style="width:min(400px,86vw)">
+              <div class="blurb-label">Purpose</div>
+              <p class="blurb-p">When I started as a Housing Navigator, our case note process quickly became one of the
+                biggest barriers to effective client work. We were essentially documenting the same meeting across three
+                different systems, spending valuable time on duplicate data entry instead of being fully present with
+                youth during case management meetings. Information was scattered, making it difficult to quickly
+                understand a client's progress, priorities, and next steps before each meeting.</p>
+              <p class="blurb-p" style="margin-top:14px">I built this system because, at the time, we didn't have the
+                budget for dedicated case management software. It gives case managers a single place to track case
+                notes, goals, housing readiness, engagement history, and follow-ups, making it easy to understand where
+                a client is in their journey and spend less time on administrative work and more time supporting young
+                people.</p>
+              <div class="flow-label">Information flow</div>
+              <ol class="flow">
+                <li class="flow-step"><b>Case Management Meeting</b><span>Prepare for each meeting by reviewing previous
+                    case notes, goals, housing readiness, engagement history, and outstanding follow-ups. Then use this
+                    information alongside the young person during the meeting to reflect on progress, update goals, and
+                    plan next steps together.</span></li>
+                <li class="flow-step"><b>Meeting Documentation</b><span>Capture brief case notes during the meeting,
+                    record meeting details, update goals, and document action items for both the youth and case
+                    manager.</span></li>
+                <li class="flow-step"><b>Engagement Snapshot</b><span>Meeting types, outreach attempts, attendance, and
+                    other engagement metrics are automatically summarized to provide a quick overview of each youth's
+                    participation over time.</span></li>
+                <li class="flow-step"><b>Case Manager Follow-Up</b><span>Commitments made during the meeting are added to
+                    the centralized follow-up dashboard, giving case managers one place to manage next steps instead of
+                    searching across individual case notes.</span></li>
+                <li class="flow-step"><b>Continuity of Care &amp; Quality Assurance</b><span>Each meeting builds on the
+                    previous one, creating a running history that supports continuity between meetings, more consistent
+                    documentation, and stronger quality assurance.</span></li>
+              </ol>
+              <p class="flow-note">Lessons learned from building and using this system ultimately informed our
+                transition to Casebook, a dedicated case management platform.</p>
+            </div>
+          </aside>
+          <button data-next data-target="1" type="button"
+            style="position:absolute;bottom:1.4vh;left:50%;transform:translateX(-50%);z-index:6;font-family:'Figtree';font-weight:500;font-style:italic;font-size:13.5px;color:#6b5d4f;background:transparent;border:0;padding:4px 8px;cursor:pointer;display:flex;align-items:center;gap:7px">
+            <span data-next-label>Scroll to explore</span>
+            <span style="animation:bob 1.6s ease-in-out infinite">↓</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SECTION 2 — GRANT TRACKER ============ -->
+    <section data-tool="grants" style="position:relative;height:230vh;background:#fbf9f3">
+      <div style="position:sticky;top:0;height:100vh;overflow:hidden">
+        <div data-head
+          style="position:absolute;top:0;left:0;right:0;padding:5vh 6vw 0;max-width:78vw;z-index:3;will-change:opacity,transform">
+          <div class="eyebrow">02 — Grant Tracker</div>
+          <h2 class="headline">Grant Tracker Dashboard</h2>
+        </div>
+        <div data-stage style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+          <div data-card
+            style="position:relative;width:60vw;height:54vh;background:#fff;border:1px solid #e3c7bb;border-radius:14px;box-shadow:0 18px 50px -22px rgba(70,45,25,.4);overflow:hidden;display:flex;flex-direction:column;will-change:width,height">
+            <div data-bar
+              style="flex:none;height:0;overflow:hidden;display:flex;align-items:center;padding:0 14px;will-change:height">
+              <span data-chip
+                style="opacity:0;font-family:'Figtree';font-weight:600;font-size:12px;color:#fff;background:#79301f;padding:5px 11px;border-radius:20px;pointer-events:none;white-space:nowrap">Grant
+                Tracker</span></div>
+            <div data-framewrap style="position:relative;flex:1 1 auto;min-height:0;overflow:hidden">
+              <iframe data-frame
+                src="https://docs.google.com/spreadsheets/d/e/2PACX-1vQfIfvKn3rvd5FbnZz9GP8JbqN8bkUSpmiWR5T-42ovXGvnRNe4JsKlL9Jl8Q6729Ief2q_IbMLqcEx/pubhtml?widget=true&headers=false"
+                title="Grant Tracker Dashboard" loading="lazy"
+                style="width:100%;height:100%;border:0;display:block;transform:scale(1);transform-origin:0 0;pointer-events:none"></iframe>
+              <div data-pinch class="embed-capture"><span class="embed-hint" data-hint>Pinch to zoom · click to
+                  interact</span></div>
+              <div data-zoom
+                style="position:absolute;top:12px;right:12px;z-index:5;display:flex;align-items:center;gap:1px;background:#79301f;border:1px solid #79301f;border-radius:22px;padding:3px;box-shadow:0 4px 12px -6px rgba(70,45,25,.5);font-family:'Figtree',sans-serif">
+                <button data-zoom-out type="button" aria-label="Zoom out"
+                  style="width:27px;height:27px;border:0;background:transparent;border-radius:50%;cursor:pointer;font-size:19px;line-height:1;color:#fff">−</button>
+                <span data-zoom-label
+                  style="min-width:42px;text-align:center;font-size:11px;font-weight:600;color:rgba(255,255,255,.85)">100%</span>
+                <button data-zoom-in type="button" aria-label="Zoom in"
+                  style="width:27px;height:27px;border:0;background:transparent;border-radius:50%;cursor:pointer;font-size:17px;line-height:1;color:#fff">+</button>
+              </div>
+            </div>
+            <div data-barbottom
+              style="flex:none;height:0;overflow:hidden;display:flex;align-items:center;padding:0 14px;transition:height .18s ease;will-change:height">
+              <button data-exit class="embed-exit" type="button">✕ Exit</button></div>
+          </div>
+          <aside data-blurb
+            style="flex:none;overflow:hidden;margin-left:48px;will-change:opacity,max-width,margin-left">
+            <div style="width:min(400px,86vw)">
+              <div class="blurb-label">Purpose</div>
+              <p class="blurb-p">As our development team grew, so did the complexity of managing grants. Without a
+                dedicated grant management software, information was spread across multiple spreadsheets and documents.
+                I built the Grants Dashboard to centralize the entire grant lifecycle, from researching new funding
+                opportunities to managing active applications and tracking outcomes. It gives the team a single place to
+                understand what grants we're pursuing, where each application stands, and what work needs to happen
+                next.</p>
+              <div class="flow-label">Information flow</div>
+              <ol class="flow">
+                <li class="flow-step"><b>Grants Dashboard</b><span>Provides a real-time overview of the organization's
+                    grant pipeline, funding outcomes, and progress across fiscal years.</span></li>
+                <li class="flow-step"><b>Incoming Grants</b><span>A Make automation with a custom HTTP/API integration to
+                    the Grants.gov API automatically pulls new funding opportunities each week. Each opportunity is
+                    analyzed by an LLM that scores and ranks its relevance to YSA, filtering for technical
+                    qualifications and organizational fit so only qualified grants populate a centralized tracker. The
+                    Development Coordinator reviews these opportunities and brings the strongest prospects to the Fund
+                    Development Team for discussion.</span></li>
+                <li class="flow-step"><b>FY Grants Tracker</b><span>Once the team decides to pursue a grant, it moves
+                    into the active tracker. This is where applications are managed through the writing process,
+                    deadlines are tracked, documents are linked, and progress is monitored until submission.</span></li>
+                <li class="flow-step"><b>FY Grants Results</b><span>After submission, grants populate to the Results tab,
+                    where funding decisions, award amounts, follow-up, and funder communication are tracked. These
+                    records become the organization's historical grant data.</span></li>
+                <li class="flow-step"><b>Dashboard &amp; Reporting</b><span>Results from each fiscal year automatically
+                    feed the dashboard's pivot tables, giving the development, finance, leadership, and board teams an
+                    up-to-date view of funding activity, outcomes, and trends across fiscal years.</span></li>
+              </ol>
+            </div>
+          </aside>
+          <button data-next data-target="2" type="button"
+            style="position:absolute;bottom:1.4vh;left:50%;transform:translateX(-50%);z-index:6;font-family:'Figtree';font-weight:500;font-style:italic;font-size:13.5px;color:#6b5d4f;background:transparent;border:0;padding:4px 8px;cursor:pointer;display:flex;align-items:center;gap:7px">
+            <span data-next-label>Scroll to explore</span>
+            <span style="animation:bob 1.6s ease-in-out infinite">↓</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SECTION 3 — DEVELOPMENT STRATEGY ============ -->
+    <section data-tool="strategy" style="position:relative;height:230vh;background:#fbf9f3">
+      <div style="position:sticky;top:0;height:100vh;overflow:hidden">
+        <div data-head
+          style="position:absolute;top:0;left:0;right:0;padding:5vh 6vw 0;max-width:78vw;z-index:3;will-change:opacity,transform">
+          <div class="eyebrow">03 — Development Strategy</div>
+          <h2 class="headline">Development Strategy Dashboard</h2>
+        </div>
+        <div data-stage style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+          <div data-card
+            style="position:relative;width:60vw;height:54vh;background:#fff;border:1px solid #e3c7bb;border-radius:14px;box-shadow:0 18px 50px -22px rgba(70,45,25,.4);overflow:hidden;display:flex;flex-direction:column;will-change:width,height">
+            <div data-bar
+              style="flex:none;height:0;overflow:hidden;display:flex;align-items:center;padding:0 14px;will-change:height">
+              <span data-chip
+                style="opacity:0;font-family:'Figtree';font-weight:600;font-size:12px;color:#fff;background:#79301f;padding:5px 11px;border-radius:20px;pointer-events:none;white-space:nowrap">Development
+                Strategy</span></div>
+            <div data-framewrap style="position:relative;flex:1 1 auto;min-height:0;overflow:hidden">
+              <iframe data-frame
+                src="https://docs.google.com/spreadsheets/d/e/2PACX-1vSKPVBWsSDNe3E57Yt6ZIivtj-Qwr8YIt5SRjt2bKLtKd7mh4NK7a7YWxjUti4gkbTFsf8XWGjsdgyK/pubhtml?widget=true&headers=false"
+                title="Development Strategy Dashboard" loading="lazy"
+                style="width:100%;height:100%;border:0;display:block;transform:scale(1);transform-origin:0 0;pointer-events:none"></iframe>
+              <div data-pinch class="embed-capture"><span class="embed-hint" data-hint>Pinch to zoom · click to
+                  interact</span></div>
+              <div data-zoom
+                style="position:absolute;top:12px;right:12px;z-index:5;display:flex;align-items:center;gap:1px;background:#79301f;border:1px solid #79301f;border-radius:22px;padding:3px;box-shadow:0 4px 12px -6px rgba(70,45,25,.5);font-family:'Figtree',sans-serif">
+                <button data-zoom-out type="button" aria-label="Zoom out"
+                  style="width:27px;height:27px;border:0;background:transparent;border-radius:50%;cursor:pointer;font-size:19px;line-height:1;color:#fff">−</button>
+                <span data-zoom-label
+                  style="min-width:42px;text-align:center;font-size:11px;font-weight:600;color:rgba(255,255,255,.85)">100%</span>
+                <button data-zoom-in type="button" aria-label="Zoom in"
+                  style="width:27px;height:27px;border:0;background:transparent;border-radius:50%;cursor:pointer;font-size:17px;line-height:1;color:#fff">+</button>
+              </div>
+            </div>
+            <div data-barbottom
+              style="flex:none;height:0;overflow:hidden;display:flex;align-items:center;padding:0 14px;transition:height .18s ease;will-change:height">
+              <button data-exit class="embed-exit" type="button">✕ Exit</button></div>
+          </div>
+          <aside data-blurb
+            style="flex:none;overflow:hidden;margin-left:48px;will-change:opacity,max-width,margin-left">
+            <div style="width:min(400px,86vw)">
+              <div class="blurb-label">Purpose</div>
+              <p class="blurb-p">Fund development requires balancing many moving pieces at once, from grants and
+                sponsorships to donor engagement, events, and long-term strategy. In a small nonprofit, immediate
+                deadlines can easily take priority over longer-term fundraising efforts. I built this project management
+                dashboard so we could keep all of our fundraising strategies moving forward. It serves as the central
+                operating system for our fund development work, bringing our goals, priorities, and weekly tasks into
+                one place.</p>
+              <div class="flow-label">Information flow</div>
+              <ol class="flow">
+                <li class="flow-step"><b>Overview</b><span>Provides a snapshot of our overall fund development strategy
+                    and the organization of the dashboard. From here, each fundraising strategy has its own dedicated
+                    tab where both short-term (weekly) tasks and longer-term priorities are tracked.</span></li>
+                <li class="flow-step"><b>Strategy Tabs</b><span>Work is organized by fundraising strategy (grants,
+                    sponsorships, donors, communications, volunteers, events, etc.). Every task is assigned a priority
+                    level, allowing long-term planning and day-to-day work to live in the same system.</span></li>
+                <li class="flow-step"><b>Grants</b><span>The Grants tab is automatically generated from the Grant
+                    Tracker, ensuring deadlines and active grant work stay synchronized without duplicating information
+                    across systems.</span></li>
+                <li class="flow-step"><b>Top Priorities</b><span>Any item marked as a top priority is automatically
+                    pulled into the Top Priorities dashboard. This becomes the team's weekly workspace, where tasks are
+                    assigned owners, due dates, and status updates. Rather than navigating every strategy tab, the team
+                    works primarily from this view while the underlying strategy pages remain organized and up to
+                    date.</span></li>
+              </ol>
+            </div>
+          </aside>
+          <button data-next data-target="outro" type="button"
+            style="position:absolute;bottom:1.4vh;left:50%;transform:translateX(-50%);z-index:6;font-family:'Figtree';font-weight:500;font-style:italic;font-size:13.5px;color:#6b5d4f;background:transparent;border:0;padding:4px 8px;cursor:pointer;display:flex;align-items:center;gap:7px">
+            <span data-next-label>Scroll to explore</span>
+            <span style="animation:bob 1.6s ease-in-out infinite">↓</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ OUTRO — LEARN MORE ============ -->
+    <section data-outro id="outro"
+      style="position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:10vh 6vw;background:#fbf9f3">
+      <div style="max-width:680px;text-align:center">
+        <div class="eyebrow">Thanks for exploring</div>
+        <h2 class="headline" style="margin-bottom:clamp(16px,2.2vh,24px)">Built under real constraints</h2>
+        <p class="blurb-p">These dashboards were built in-house for a youth-serving nonprofit using the tools the team
+          already worked in every day meeting the organization where it was and making information
+          easier to find and act on.</p>
+        <div
+          style="margin-top:clamp(26px,3.4vh,40px);display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap">
+          <a href="learn-more.html" class="cta-primary">Learn more about this work <span aria-hidden="true">→</span></a>
+          <button data-replay type="button" class="cta-secondary"><span aria-hidden="true">↑</span> Back to top</button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <nav data-dots aria-label="Jump to section"
+    style="position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:14px;align-items:center">
+    <button data-dot="0" type="button" aria-label="Care Coordination"
+      style="width:11px;height:11px;border-radius:50%;border:1.5px solid #79301f;background:#79301f;padding:0;cursor:pointer;transition:all .2s"></button>
+    <button data-dot="1" type="button" aria-label="Grant Tracker"
+      style="width:11px;height:11px;border-radius:50%;border:1.5px solid #79301f;background:transparent;padding:0;cursor:pointer;transition:all .2s"></button>
+    <button data-dot="2" type="button" aria-label="Development Strategy"
+      style="width:11px;height:11px;border-radius:50%;border:1.5px solid #79301f;background:transparent;padding:0;cursor:pointer;transition:all .2s"></button>
+  </nav>
+
+  <script>
+    (function () {
+      function init() {
+        var root = document.getElementById('scroller');
+        if (!root) return;
+        var clamp = function (x) { return x < 0 ? 0 : x > 1 ? 1 : x; };
+        var ease = function (t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
+        var lerp = function (a, b, t) { return a + (b - a) * t; };
+        var MIN_ZOOM = 0.5, MAX_ZOOM = 2.5, BASE_ZOOM = 1, ZOOM_STEP = 0.1, PINCH_SENSITIVITY = 0.01;
+        // scroll-driven zoom: the embed eases from MIN to MAX as its card grows in
+        var SCROLL_ZOOM_MIN = 0.7, SCROLL_ZOOM_MAX = 1;
+        var CHIP_BAR_H = 42; // px height of the tag bar above the embed when shown
+        var EXIT_BAR_H = 48; // px height of the exit bar below the embed when active
+        var clampZoom = function (z) { return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z)); };
+        var applyZoom = function (s) {
+          s.frame.style.width = (100 / s.z) + '%';
+          s.frame.style.height = (100 / s.z) + '%';
+          s.frame.style.transform = 'scale(' + s.z + ')';
+          if (s.zoomLabel) s.zoomLabel.textContent = Math.round(s.z * 100) + '%';
+        };
+        var lockEmbed = function (s) {
+          s.locked = true;
+          s.zoomTouched = false;
+          if (s.pinch) { s.pinch.style.pointerEvents = 'auto'; s.pinch.style.display = 'flex'; }
+          if (s.barBottom) s.barBottom.style.height = '0px';
+          if (s.frame) s.frame.style.pointerEvents = 'none';
+        };
+        var unlockEmbed = function (s) {
+          s.locked = false;
+          if (s.pinch) { s.pinch.style.pointerEvents = 'none'; s.pinch.style.display = 'none'; }
+          if (s.barBottom) s.barBottom.style.height = EXIT_BAR_H + 'px';
+          if (s.frame) s.frame.style.pointerEvents = 'auto';
+        };
+        var sections = Array.prototype.map.call(root.querySelectorAll('[data-tool]'), function (sec) {
+          return {
+            sec: sec,
+            stage: sec.querySelector('[data-stage]'),
+            head: sec.querySelector('[data-head]'),
+            title: sec.querySelector('[data-head] h2'),
+            card: sec.querySelector('[data-card]'),
+            chip: sec.querySelector('[data-chip]'),
+            bar: sec.querySelector('[data-bar]'),
+            barBottom: sec.querySelector('[data-barbottom]'),
+            frame: sec.querySelector('[data-frame]'),
+            pinch: sec.querySelector('[data-pinch]'),
+            exit: sec.querySelector('[data-exit]'),
+            locked: true,
+            blurb: sec.querySelector('[data-blurb]'),
+            panel: sec.querySelector('[data-blurb] > div'),
+            para: sec.querySelector('[data-blurb] p'),
+            zoomIn: sec.querySelector('[data-zoom-in]'),
+            zoomOut: sec.querySelector('[data-zoom-out]'),
+            zoomLabel: sec.querySelector('[data-zoom-label]'),
+            next: sec.querySelector('[data-next]'),
+            nextLabel: sec.querySelector('[data-next-label]'),
+            z: BASE_ZOOM,
+            zoomTouched: false
+          };
+        });
+        var dots = Array.prototype.slice.call(document.querySelectorAll('[data-dot]'));
+        var dotsWrap = document.querySelector('[data-dots]');
+        var stack = false;
+
+        sections.forEach(function (s) {
+          if (s.zoomOut) s.zoomOut.addEventListener('click', function () {
+            s.zoomTouched = true;
+            s.z = Math.max(MIN_ZOOM, Math.round((s.z - ZOOM_STEP) * 100) / 100);
+            applyZoom(s);
+          });
+          if (s.zoomIn) s.zoomIn.addEventListener('click', function () {
+            s.zoomTouched = true;
+            s.z = Math.min(MAX_ZOOM, Math.round((s.z + ZOOM_STEP) * 100) / 100);
+            applyZoom(s);
+          });
+          // Click-to-activate: in the locked "preview" state a transparent layer
+          // covers the cross-origin iframe so trackpad pinch (ctrl+wheel) can zoom
+          // and plain scroll passes through to the page. Clicking unlocks direct
+          // interaction with the sheet; Exit / Esc / leaving the section re-locks.
+          if (s.pinch) {
+            s.pinch.addEventListener('wheel', function (e) {
+              if (!s.locked || !e.ctrlKey) return;
+              e.preventDefault();
+              s.zoomTouched = true;
+              s.z = Math.round(clampZoom(s.z - e.deltaY * PINCH_SENSITIVITY) * 100) / 100;
+              applyZoom(s);
+            }, { passive: false });
+            s.pinch.addEventListener('click', function () { unlockEmbed(s); });
+          }
+          if (s.exit) s.exit.addEventListener('click', function () { lockEmbed(s); });
+          lockEmbed(s);
+          applyZoom(s);
+        });
+
+        sections.forEach(function (s) {
+          s.next.addEventListener('click', function () {
+            var top = s.sec.offsetTop;
+            var dist = Math.max(1, s.sec.offsetHeight - root.clientHeight);
+            var p = (root.scrollTop - top) / dist;
+            if (p < 0.55) { root.scrollTo({ top: top + dist * 0.62, behavior: 'smooth' }); return; }
+            var t = s.next.getAttribute('data-target');
+            if (t === 'top') { root.scrollTo({ top: 0, behavior: 'smooth' }); }
+            else if (t === 'outro') {
+              var outro = document.getElementById('outro');
+              if (outro) root.scrollTo({ top: outro.offsetTop, behavior: 'smooth' });
+            }
+            else { root.scrollTo({ top: sections[Number(t)].sec.offsetTop, behavior: 'smooth' }); }
+          });
+        });
+        var replay = document.querySelector('[data-replay]');
+        if (replay) replay.addEventListener('click', function () {
+          root.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        dots.forEach(function (d, i) {
+          d.addEventListener('click', function () {
+            root.scrollTo({ top: sections[i].sec.offsetTop, behavior: 'smooth' });
+          });
+        });
+        var introNext = document.querySelector('[data-intro-next]');
+        if (introNext && sections[0]) introNext.addEventListener('click', function () {
+          root.scrollTo({ top: sections[0].sec.offsetTop, behavior: 'smooth' });
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') sections.forEach(lockEmbed);
+        });
+
+        function applyResponsive() {
+          var vw = root.clientWidth, vh = root.clientHeight;
+          stack = vw < 1024;
+          // Font sizes are handled entirely by the clamp() type scale in CSS
+          // (with a 1024px query matching this boundary), so JS only drives
+          // layout — flex direction, padding, and ordering — never font-size.
+          sections.forEach(function (s) {
+            if (!s.stage) return;
+            // stacked: text column above the card, anchored just under the header
+            s.stage.style.flexDirection = stack ? 'column' : 'row';
+            s.stage.style.justifyContent = stack ? 'flex-start' : 'center';
+            s.stage.style.paddingTop = '0px';
+            s.stage.style.paddingBottom = '0px';
+            if (s.head) {
+              s.head.style.padding = stack ? '3vh 6vw 0' : '5vh 6vw 0';
+              s.head.style.maxWidth = stack ? '92vw' : '78vw';
+            }
+            if (s.card) s.card.style.order = '0';
+            if (s.blurb) {
+              s.blurb.style.order = stack ? '-1' : '0';
+              s.blurb.style.alignSelf = stack ? 'stretch' : 'auto';
+              s.blurb.style.boxSizing = 'border-box';
+              s.blurb.style.paddingLeft = stack ? '6vw' : '0px';
+            }
+            // mobile shows the embed at a fixed, fitted 100% zoom (no scroll-zoom)
+            if (stack && !s.zoomTouched && s.z !== 1) { s.z = 1; applyZoom(s); }
+          });
+          if (dotsWrap) dotsWrap.style.right = stack ? '8px' : '22px';
+        }
+
+        function update() {
+          var vh = root.clientHeight, vw = root.clientWidth;
+          var st = root.scrollTop;
+          var active = 0;
+          sections.forEach(function (s, i) {
+            if (st >= s.sec.offsetTop - vh * 0.5) active = i;
+          });
+          sections.forEach(function (s, i) {
+            if (stack) {
+              // Mobile: the layout is a static, fully scrollable stack (handled in
+              // CSS), so skip the grow/fade animation entirely. Only keep the
+              // embed locked until it's the active section the user is viewing.
+              if (i !== active && !s.locked) lockEmbed(s);
+              return;
+            }
+            var top = s.sec.offsetTop;
+            var dist = Math.max(1, s.sec.offsetHeight - vh);
+            var raw = st - top;
+            // Reading phase: the first stretch of scrolling drives the side panel
+            // down to its bottom while the embed stays at its intro size. Only
+            // once the panel is fully read does the embed-grow animation begin.
+            // The panel is overflow:hidden and scrolled programmatically here, so
+            // page scroll moves the side text first, then the scene.
+            var panel = s.panel;
+            var maxTop = panel ? Math.max(0, panel.scrollHeight - panel.clientHeight) : 0;
+            if (panel) {
+              panel.scrollTop = Math.max(0, Math.min(maxTop, raw));
+              panel.classList.toggle('has-more', maxTop > 1 && panel.scrollTop < maxTop - 1);
+            }
+            var animDist = Math.max(1, dist - maxTop);
+            var p = clamp((raw - maxTop) / animDist);
+            var g = ease(clamp(p / 0.5));
+            var introW, introH, fullW, fullH;
+            if (stack) {
+              // reserve the header's height at the intro and relax to a small top
+              // margin as the card grows, so the title never overlaps the blurb
+              var headHs = s.head ? s.head.offsetHeight : 0;
+              introW = vw * 0.92; introH = vh * (vh < 640 ? 0.18 : 0.24);
+              fullW = vw * 0.92; fullH = vh * 0.84;
+              s.stage.style.paddingTop = lerp(headHs + vh * 0.02, vh * 0.02, g) + 'px';
+            } else {
+              // reserve the heading's height so the centered card never rises
+              // up under the (possibly two-line) title on short / laptop screens
+              var headH = s.head ? s.head.offsetHeight : 0;
+              var headGap = headH + vh * 0.02;
+              // breathing room beneath the intro card so each section reads as a
+              // contained block with a clear bottom edge before the next one
+              var introBottomPad = vh * 0.08;
+              introW = Math.min(1100, vw - 500);
+              introH = Math.min(660, (vh - headGap - introBottomPad) * 0.96);
+              // leave a strip of clear space below the full-size card so the
+              // "scroll / continue" hint can sit outside the embed, never over it
+              fullW = vw * 0.95; fullH = vh * 0.9;
+              // top padding pushes the centered group below the heading at the
+              // intro; bottom padding leaves a clear gap under it. Both relax to 0
+              // as the card grows to its full, centered size.
+              s.stage.style.paddingTop = lerp(headGap, 0, g) + 'px';
+              s.stage.style.paddingBottom = lerp(introBottomPad, 0, g) + 'px';
+            }
+            s.card.style.width = lerp(introW, fullW, g) + 'px';
+            s.card.style.height = lerp(introH, fullH, g) + 'px';
+            s.card.style.borderRadius = lerp(14, 8, g) + 'px';
+            s.card.style.transform = 'translateY(' + lerp(38, 0, g) + 'px)';
+            // align the section title's left edge with the (centered) card so the
+            // heading sits directly above the embed instead of at a fixed margin
+            s.head.style.paddingLeft = Math.round(s.card.getBoundingClientRect().left) + 'px';
+            // ease the embed zoom in lockstep with the card growing, until the
+            // user takes manual control (buttons / pinch); leaving the section
+            // (it stops being the active one) re-arms the scroll animation
+            if (i !== active) s.zoomTouched = false;
+            if (!s.zoomTouched) {
+              var autoZoom = Math.round(lerp(SCROLL_ZOOM_MIN, SCROLL_ZOOM_MAX, g) * 100) / 100;
+              if (autoZoom !== s.z) { s.z = autoZoom; applyZoom(s); }
+            }
+            var headFade = 1 - clamp((p - 0.04) / 0.22);
+            s.head.style.opacity = headFade;
+            s.head.style.transform = 'translateY(' + (-26 * (1 - headFade)) + 'px)';
+            s.head.style.pointerEvents = 'none';
+            // hold the richer Purpose + flow panel a little longer before it fades
+            var blurbFade = 1 - clamp(p / 0.26);
+            if (stack) {
+              s.blurb.style.maxWidth = 'none';
+              s.blurb.style.marginLeft = '0px';
+              s.blurb.style.maxHeight = lerp(0, 640, blurbFade) + 'px';
+              s.blurb.style.marginBottom = lerp(0, 22, blurbFade) + 'px';
+            } else {
+              s.blurb.style.maxHeight = 'none';
+              s.blurb.style.marginBottom = '0px';
+              s.blurb.style.maxWidth = lerp(0, 470, blurbFade) + 'px';
+              s.blurb.style.marginLeft = lerp(0, 24, blurbFade) + 'px';
+            }
+            s.blurb.style.opacity = blurbFade;
+            s.blurb.style.pointerEvents = blurbFade > 0.05 ? 'auto' : 'none';
+            var chip = clamp((p - 0.42) / 0.12);
+            s.chip.style.opacity = chip;
+            if (s.bar) s.bar.style.height = (chip * CHIP_BAR_H) + 'px';
+            var interactive = g > 0.85;
+            if (i !== active && !s.locked) lockEmbed(s);
+            s.nextLabel.textContent = interactive ? 'Continue' : 'Scroll to explore';
+            s.next.style.opacity = (g > 0.04 && g < 0.9) ? lerp(1, 0.55, (g - 0.04) / 0.86) : 1;
+          });
+          dots.forEach(function (d, i) {
+            var on = i === active;
+            d.style.background = on ? '#79301f' : 'transparent';
+            d.style.transform = on ? 'scale(1.25)' : 'scale(1)';
+          });
+        }
+
+        root.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', function () { applyResponsive(); update(); });
+        applyResponsive();
+        update();
+      }
+      if (document.readyState !== 'loading') init();
+      else document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+
+</html>
